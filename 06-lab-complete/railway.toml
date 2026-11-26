@@ -1,8 +1,15 @@
 # ============================================================
-# TODO (tiêu chí 12): cấu hình deploy Railway
-#   [build]  builder = "DOCKERFILE"
-#   [deploy] healthcheckPath = "/health"
-#   App phải lắng nghe theo biến PORT do Railway cấp (xử lý trong CMD của Dockerfile).
+# Railway (tiêu chí 12) — deploy: cd 06-lab-complete && railway up
 #
-# Chỉ cần một trong hai file railway.toml / render.yaml, nhưng file nào có nội dung thì phải đúng.
+# Không có startCommand: Railway chạy CMD trong Dockerfile, CMD đọc biến PORT do Railway cấp.
+# Secret (AGENT_API_KEY) và REDIS_URL đặt trong tab Variables của service, KHÔNG ghi ở đây.
 # ============================================================
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/health"        # Railway chỉ chuyển traffic sang bản mới khi /health trả 200
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

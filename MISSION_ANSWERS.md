@@ -219,7 +219,7 @@ trông giống JSON nhưng **không phải JSON hợp lệ**: `msg` chứa một
 
 > Theo lịch K5, Part 3 deploy chính agent Part 6 (`06-lab-complete/`), không deploy app mẫu trong `03-cloud-deployment/`.
 
-### Exercise 3.1 / 3.2: Deploy lên cloud — nền tảng chính: Render
+### Exercise 3.1 → 3.2: Deploy lên cloud (thử Railway, nền tảng chính: Render)
 
 - **URL:** https://day14-agent-h0yj.onrender.com
 - **Nền tảng:** Render Blueprint (`06-lab-complete/render.yaml`): Web Service Docker + Key Value (Redis), gói Free. Chi tiết, lệnh test và biến môi trường: [`DEPLOYMENT.md`](DEPLOYMENT.md).
@@ -238,7 +238,7 @@ $ curl ... -X POST "$BASE/ask" -H "X-API-Key: $AGENT_API_KEY"                  �
 
 `python check_production_ready.py --public-url https://day14-agent-h0yj.onrender.com` → `✅ Public URL: GET .../health → 200`, `12/12 tiêu chí đạt · 44/44 checks passed`.
 
-### Exercise 3.2: So sánh `railway.toml` và `render.yaml`
+### Exercise 3.2 (câu hỏi): So sánh `railway.toml` và `render.yaml`
 
 So sánh cả file mẫu trong `03-cloud-deployment/` lẫn file tôi viết cho agent Part 6 trong `06-lab-complete/`:
 

@@ -219,9 +219,24 @@ trông giống JSON nhưng **không phải JSON hợp lệ**: `msg` chứa một
 
 > Theo lịch K5, Part 3 deploy chính agent Part 6 (`06-lab-complete/`), không deploy app mẫu trong `03-cloud-deployment/`.
 
-### Exercise 3.1: Deploy Railway
+### Exercise 3.1 / 3.2: Deploy lên cloud — nền tảng chính: Render
 
-_(đang làm, xem `DEPLOYMENT.md`)_
+- **URL:** https://day14-agent-h0yj.onrender.com
+- **Nền tảng:** Render Blueprint (`06-lab-complete/render.yaml`): Web Service Docker + Key Value (Redis), gói Free. Chi tiết, lệnh test và biến môi trường: [`DEPLOYMENT.md`](DEPLOYMENT.md).
+- **Ảnh:** [`screenshots/dashboard.png`](screenshots/dashboard.png), [`screenshots/running.png`](screenshots/running.png), [`screenshots/test.png`](screenshots/test.png)
+
+**Railway (thử trước, bị chặn):** `railway init --name day14-agent` tạo project thành công, nhưng `railway add --database redis` cho ra deployment **Failed**; trang dashboard báo *"Deployment blocked: Suspicious activity — Your workspace has been restricted"*, kèm *"It can't create new resources or deploy until it upgrades to a paid plan"*. Do đó, tôi chuyển sang Render; theo `RUBRIC.md`, chọn Railway hay Render đều được tính đủ điểm deploy.
+
+4 lệnh tự kiểm CP6 trên URL public:
+
+```text
+$ curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/health"                     → 200
+$ curl -sS -o /dev/null -w '%{http_code}\n' "$BASE/ready"                      → 200
+$ curl ... -X POST "$BASE/ask" (không có key)                                  → 401
+$ curl ... -X POST "$BASE/ask" -H "X-API-Key: $AGENT_API_KEY"                  → 200
+```
+
+`python check_production_ready.py --public-url https://day14-agent-h0yj.onrender.com` → `✅ Public URL: GET .../health → 200`, `12/12 tiêu chí đạt · 44/44 checks passed`.
 
 ### Exercise 3.2: So sánh `railway.toml` và `render.yaml`
 
@@ -608,6 +623,8 @@ $ cd 06-lab-complete && python check_production_ready.py
   🎉 PASS 12/12 — PRODUCTION READY! Deploy nào!
 ================================================================
 ```
+
+Sau khi deploy, chạy lại với `--public-url https://day14-agent-h0yj.onrender.com`: thêm check `✅ Public URL: GET https://day14-agent-h0yj.onrender.com/health → 200`, kết quả `12/12 tiêu chí đạt · 44/44 checks passed`, `PASS 12/12`.
 
 Một số dòng chi tiết đáng chú ý trong output:
 

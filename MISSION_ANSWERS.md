@@ -217,7 +217,39 @@ trông giống JSON nhưng **không phải JSON hợp lệ**: `msg` chứa một
 
 ## Part 3: Cloud Deployment
 
-_(chưa làm)_
+> Theo lịch K5, Part 3 deploy chính agent Part 6 (`06-lab-complete/`), không deploy app mẫu trong `03-cloud-deployment/`.
+
+### Exercise 3.1: Deploy Railway
+
+_(đang làm, xem `DEPLOYMENT.md`)_
+
+### Exercise 3.2: So sánh `railway.toml` và `render.yaml`
+
+So sánh cả file mẫu trong `03-cloud-deployment/` lẫn file tôi viết cho agent Part 6 trong `06-lab-complete/`:
+
+| Khía cạnh | `railway.toml` | `render.yaml` | Vì sao khác |
+|---|---|---|---|
+| Phạm vi | Cấu hình **một service**: cách build và cách chạy | **Blueprint**: khai báo **cả hạ tầng** (web service + Redis + biến môi trường + region + gói) | Railway quản lý project/database qua dashboard hoặc CLI; Render coi cả hệ thống là code (Infrastructure as Code), tạo mọi thứ từ một file |
+| Định dạng | TOML, 2 bảng `[build]`, `[deploy]` | YAML, danh sách `services:` | Do mỗi nền tảng tự quy định |
+| Cách build | Mẫu: `builder = "NIXPACKS"` (tự đoán Python) + `startCommand`. Của tôi: `builder = "DOCKERFILE"`, **không** có `startCommand` | Mẫu: `runtime: python` + `buildCommand` + `startCommand`. Của tôi: `runtime: docker` + `dockerfilePath` | Dùng Dockerfile thì cả hai nền tảng chạy **cùng một image** đã kiểm tra bằng `check_production_ready.py`; lệnh chạy nằm trong `CMD` của Dockerfile (đọc `$PORT`), không lặp lại ở file cấu hình |
+| Health check | `healthcheckPath = "/health"`, `healthcheckTimeout` | `healthCheckPath: /health` (chữ C hoa) | Cùng ý nghĩa: chỉ chuyển traffic sang bản deploy mới khi `/health` trả 200 (deploy không downtime) |
+| Restart | Khai báo rõ: `restartPolicyType = "ON_FAILURE"`, tối đa 3 lần | Không có trường này, Render tự restart | Railway cho tuỳ chỉnh chính sách restart trong file |
+| Biến môi trường, secret | **Không** nằm trong file. Đặt bằng `railway variables` hoặc tab Variables | Khai báo **ngay trong file**. Giá trị thường ghi thẳng (`value:`), secret thì `generateValue: true` (Render tự sinh) hoặc `sync: false` (điền tay trên dashboard) | `railway.toml` không có chỗ cho env nên không thể lỡ commit secret; `render.yaml` có nên phải dùng `generateValue`/`sync: false` để secret không nằm trong git |
+| Redis | Không khai báo trong file. Thêm Redis vào project (dashboard hoặc `railway add`) rồi tham chiếu bằng biến `${{Redis.REDIS_URL}}` | Khai báo là một service (`type: keyvalue`; file mẫu dùng tên cũ `type: redis`), nối vào agent bằng `fromService: ... property: connectionString` | Cùng mục đích: `REDIS_URL` được nền tảng tự điền, không ghi tay |
+| Cách deploy | `railway up` upload thư mục hiện tại (hoặc nối GitHub) | Dashboard → New → Blueprint → chọn repo GitHub; `autoDeploy: true` deploy lại mỗi lần push | Railway thân thiện CLI; Render dựa trên GitHub |
+| Vị trí file | Đọc `railway.toml` ở gốc thư mục được upload → chạy `railway up` trong `06-lab-complete/` | Mặc định đọc `render.yaml` ở **gốc repo** → file của tôi nằm trong thư mục con nên phải trỏ "Blueprint path" và đặt `rootDir: 06-lab-complete` | Do repo này chứa nhiều bài, agent không nằm ở gốc |
+
+### Exercise 3.3: Pipeline CI/CD Cloud Run (`03-cloud-deployment/production-cloud-run/`)
+
+`cloudbuild.yaml` là pipeline 4 bước chạy nối tiếp (mỗi bước `waitFor` bước trước, một bước lỗi là dừng cả pipeline), được Cloud Build kích hoạt khi push lên nhánh `main`:
+1. **test**: trong container `python:3.11-slim`, cài `requirements.txt` + pytest, chạy `pytest tests/`. Test hỏng thì không build.
+2. **build**: build Docker image, gắn 2 tag `ai-agent:$COMMIT_SHA` (truy được image nào ứng với commit nào) và `:latest`, dùng `--cache-from` image `latest` cũ để tận dụng cache layer.
+3. **push**: đẩy cả hai tag lên Container Registry `gcr.io/$PROJECT_ID`.
+4. **deploy**: `gcloud run deploy` image đúng `$COMMIT_SHA` lên Cloud Run (`asia-southeast1`), public, `min-instances=1` (tránh cold start), tối đa 10 instance, 512 MiB / 1 CPU, timeout 60 s; `OPENAI_API_KEY` lấy từ **Secret Manager**, không ghi trong file.
+
+`service.yaml` mô tả **cùng service đó dưới dạng khai báo** (Knative, deploy bằng `gcloud run services replace`): giữ 1–10 instance, mỗi instance tối đa 80 request đồng thời, liveness probe `GET /health` mỗi 30 s, startup probe `GET /ready` (cho tới 10 lần × 3 s trước khi coi là lỗi), secret qua `secretKeyRef`.
+
+Nhận xét: repo không có thư mục `tests/` nên bước 1 sẽ fail nếu chạy nguyên trạng; `service.yaml` dùng image `:latest` và chữ `PROJECT_ID` cố định, nên khi dùng thật phải thay bằng project ID và nên trỏ tới tag commit để biết chính xác bản nào đang chạy.
 
 ## Part 4: API Security
 
